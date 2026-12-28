@@ -1,0 +1,1 @@
+globalThis.ATLAS_CONFIG=null

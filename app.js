@@ -1,4 +1,6 @@
 'use strict';
+function runAtlas(){
+const safeValue=x=>String(x).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const $ = id => document.getElementById(id)
 const paths={
  bookmark:'<path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1Z"/>',
@@ -40,16 +42,17 @@ const journals=unique('journal').sort((a,b)=>a.localeCompare(b,'ru'))
 const plural=(n,forms)=>forms[n%100>10&&n%100<20?2:n%10===1?0:n%10>1&&n%10<5?1:2]
 const dbNames={S:'Scopus',W:'WoS',K:'КОКСНВО'}
 let base=''
-const dbCodes=p=>p.journal?sources[p.journal][0].split(''):[]
+const dbCodes=p=>p.journal && Object.hasOwn(sources,p.journal)?sources[p.journal][0].split(''):[]
 const tags=p=>dbCodes(p).map(k=>'<span class="tag tag'+k+'">'+dbNames[k]+'</span>').join('')
 function outside(url,label){return '<a href="'+url+'" rel="noopener" target="_blank">'+label+'</a>'}
 function journalInfo(p){
+ if(!Object.hasOwn(sources,p.journal))return '<div class="evidence">'+p.journal+' · Индексация не проверена</div>'
  const [codes,url,sub,list]=sources[p.journal]
  const journalLabels=dbCodes(p).map(k=>dbNames[k]+(k==='W'&&sub?' ('+sub+')':'')).join(', ')
  const note=p.ouci?'В указателе OUCI для этой статьи отмечены Scopus и WoS. '+outside(p.ouci,'Проверить в OUCI')+(p.ouci.match(/4gzKXGm7|4zkgaXQl|4zdp5na9/)?' — найдите DOI в списке цитирующих работ.':''):'Отдельную запись статьи в Scopus или WoS пока не сверяли.'
  return '<div class="evidence"><b>Журнал</b> · '+journalLabels+'<br>'+outside(url,'Источник по журналу')+(list?' · '+outside(list,'Перечень КОКСНВО'):'')+'<p>'+note+'</p>'+(codes.includes('K')?'Для КОКСНВО учитываются год выпуска и научное направление.':'')+'</div>'
 }
-$('sourceTable').innerHTML=journals.map(j=>'<div>'+outside(sources[j][1],j)+'<div class="marks">'+tags({journal:j})+'</div></div>').join('')
+$('sourceTable').innerHTML=journals.filter(j=>Object.hasOwn(sources,j)).map(j=>'<div>'+outside(sources[j][1],j)+'<div class="marks">'+tags({journal:j})+'</div></div>').join('')
 function baseBar(pool){
  $('bases').innerHTML=['','S','W','K'].map(k=>'<button data-base="'+k+'" aria-pressed="'+(k===base)+'">'+(dbNames[k]||'Все')+' <b>'+pool.filter(p=>!k||dbCodes(p).includes(k)).length+'</b></button>').join('')
 }
@@ -59,11 +62,11 @@ function method(){
  $('paperModal').showModal();$('paperModal').scrollTop=0
 }
 const index=records.map(p=>normalize([p.ru,p.title,p.authors,p.ouci?'OUCI':'',...dbCodes(p).map(k=>dbNames[k]),p.journal,p.doi,p.year,p.topic,p.number,p.location,p.date,p.note,labels[p.type],...p.staff.flatMap(k=>[people[k][0],short(k),k,unit.aliases?.[k]])].join(' ')))
-const option=(value,label)=>'<option value="'+value+'">'+label+'</option>'
+const option=(value,label)=>'<option value="'+safeValue(value)+'">'+safeValue(label)+'</option>'
 $('author').innerHTML=option('','Все преподаватели')+names.map(k=>option(k,short(k))).join('')
 $('journal').innerHTML=option('','Все журналы')+journals.map(j=>option(j,j)).join('')
 function checks(id,field,values,items){
- $(id).innerHTML=values.map(v=>'<label class="check"><input type="checkbox" value="'+v+'">'+v+'<span>'+items.filter(p=>p[field]===v).length+'</span></label>').join('')
+ $(id).innerHTML=values.map(v=>'<label class="check"><input type="checkbox" value="'+safeValue(v)+'">'+safeValue(v)+'<span>'+items.filter(p=>p[field]===v).length+'</span></label>').join('')
 }
 let favorites=new Set(),mode,limit=12,timer
 try{favorites=new Set(JSON.parse(localStorage.getItem(unit.favorites)||'[]').filter(d=>records.some(p=>p.key===d)))}catch{}
@@ -116,7 +119,7 @@ function placeholder(){
  $('q').placeholder=mode==='authors'?'Поиск по имени или фамилии':mode==='papers'?(compact?'Название, автор или DOI':'Название, автор, журнал или DOI'):compact?'Поиск в каталоге':mode==='events'?'Конференция, город или участник':'Название, фамилия, DOI или номер документа'
 }
 const metadata=p=>p.type!=='papers'?'<div class="meta"><span class="year">'+(p.date||p.year)+'</span><span class="kind '+p.type+'">'+labels[p.type]+(p.number?' № '+p.number:'')+'</span><span>'+p.topic+'</span></div>':'<div class="meta"><span class="year">'+p.year+'</span>'+(mode==='papers'?'':'<span class="kind papers">Статья</span>')+'<span class="jname">'+p.journal+'</span><span class="marks">'+tags(p)+(p.ouci?'<span class="ouci">Статья в OUCI</span>':'')+'</span></div>'
-const authorButtons=p=>p.staff.map(k=>'<button data-person="'+k+'" title="Все материалы преподавателя">'+short(k)+'</button>').join('<span>,</span>')
+const authorButtons=p=>!p.staff.length?(p.authors||''):p.staff.map(k=>'<button data-person="'+k+'" title="Все материалы преподавателя">'+short(k)+'</button>').join('<span>,</span>')
 function card(p){
  const i=records.indexOf(p),saved=favorites.has(p.key),action=saved?'Убрать из избранного':'В избранное'
  return '<article class="paper">'+metadata(p)+'<button class="bookmark" data-save="'+i+'" aria-pressed="'+saved+'" aria-label="'+action+'" title="'+action+'">'+icon('bookmark')+'</button>'+
@@ -156,7 +159,7 @@ function render(){
  if($('sort').value==='old')result.reverse()
  if($('sort').value==='name')result.sort((p,q)=>p.ru.localeCompare(q.ru,'ru'))
  const chips=[...years,...topics,a&&short(a),j].filter(Boolean)
- $('chips').innerHTML=chips.map((s,i)=>'<button data-remove="'+i+'">'+s+' ×</button>').join('')
+ $('chips').innerHTML=chips.map((s,i)=>'<button data-remove="'+i+'">'+safeValue(s)+' ×</button>').join('')
  $('chips').querySelectorAll('button').forEach((button,i)=>button.onclick=()=>{
  if(chips[i]===j)$('journal').value=''
  else if(a&&short(a)===chips[i])$('author').value=''
@@ -173,7 +176,7 @@ function detail(i,cite){
  const p=records[i]
  if(p.type!=='papers'){
  const role=p.type==='events'?'Участники из числа ППС':'Авторы из числа ППС'
- $('bodyModal').innerHTML='<button class="close" aria-label="Закрыть">'+icon('x')+'</button>'+metadata(p)+'<h2 id="paperTitle">'+p.ru+'</h2>'+(p.location?'<p>'+p.location+'</p>':'')+(p.note?'<p>'+p.note+'</p>':'')+'<h3>'+role+'</h3><div class="by">'+authorButtons(p)+'</div><h3>Источник</h3>'+outside(p.source,p.sourceLabel)+(p.type==='patents'?'<p>Название сокращено. Год указан по публикации в источнике. Сведения о правообладателе и действии патента не проверялись.</p>':'')
+ $('bodyModal').innerHTML='<button class="close" aria-label="Закрыть">'+icon('x')+'</button>'+metadata(p)+'<h2 id="paperTitle">'+p.ru+'</h2>'+(p.location?'<p>'+p.location+'</p>':'')+(p.note?'<p>'+p.note+'</p>':'')+(p.authors && p.staff.length?'<h3>Все участники</h3><p>'+p.authors+'</p>':'')+'<h3>'+(p.staff.length?role:'Участники')+'</h3><div class="by">'+authorButtons(p)+'</div><h3>Источник</h3>'+outside(p.source,p.sourceLabel)+(p.type==='patents'?'<p>Название сокращено. Год указан по публикации в источнике. Сведения о правообладателе и действии патента не проверялись.</p>':'')
  $('bodyModal').querySelector('.close').onclick=()=>$('paperModal').close()
  $('paperModal').showModal();$('paperModal').scrollTop=0
  return
@@ -181,7 +184,7 @@ function detail(i,cite){
  const doi='https://doi.org/'+p.doi
  const citation=p.authors+' ('+p.year+'). '+p.title.replace(/[.]$/,'')+'. '+p.journal+', '+p.issue+'. '+doi
  $('bodyModal').innerHTML='<button class="close" aria-label="Закрыть">'+icon('x')+'</button>'+metadata(p)+'<h2 id="paperTitle">'+(cite?'Цитирование':p.ru)+'</h2>'+
- (cite?'':'<p lang="en">'+p.title+'</p>'+journalInfo(p)+'<h3>Преподаватели</h3><div class="by">'+authorButtons(p)+'</div><h3>Все авторы</h3><p>'+p.authors+'</p><h3>Тематика</h3><p>'+p.topic+'</p><h3>Библиографическая ссылка</h3>')+
+ (cite?'':'<p lang="en">'+p.title+'</p>'+journalInfo(p)+(p.staff.length?'<h3>Преподаватели</h3><div class="by">'+authorButtons(p)+'</div>':'')+'<h3>Все авторы</h3><p>'+p.authors+'</p><h3>Тематика</h3><p>'+p.topic+'</p><h3>Библиографическая ссылка</h3>')+
  '<p class="citation">'+citation+'</p><div class="dialogActions"><button class="blue" id="copy">'+icon('copy')+'Копировать запись</button><a target="_blank" class="outline" rel="noopener" href="'+doi+'">Открыть статью</a></div>'
  $('bodyModal').querySelector('.close').onclick=()=>$('paperModal').close()
  $('copy').onclick=async()=>{
@@ -231,3 +234,5 @@ document.querySelector('header').addEventListener('click',e=>{
 window.addEventListener('hashchange',route)
 window.addEventListener('resize',placeholder)
 route()
+
+}

@@ -1,10 +1,10 @@
-import {readFileSync, mkdirSync, copyFileSync, existsSync, readdirSync, rmSync} from 'node:fs'
+import {writeFileSync,readFileSync, mkdirSync, copyFileSync, existsSync, readdirSync, rmSync} from 'node:fs'
 import {execFileSync} from 'node:child_process'
 import assert from 'node:assert/strict'
 
 import {join} from 'node:path'
 
-const shared = ['index.html','style.css','app.js']
+const shared = ['index.html','style.css','app.js','connection.js','catalog.js','admin.html','admin.js','admin.css','config.js']
 const datasets = ['unit.js','activity.js','staff.js','papers.js','journals.js']
 const storageKeys = new Set()
 const planned = []
@@ -95,7 +95,13 @@ function plan(folder, output) {
   planned.push({folder,output,local})
 }
 
-execFileSync(process.execPath,['--check','app.js'])
+const url=(process.env.ATLAS_URL||'').trim().replace(/\/$/,'')
+const key=(process.env.ATLAS_PUBLIC_KEY||'').trim()
+if (url||key){
+  assert(/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url) && /^sb_publishable_[a-zA-Z0-9_-]+$/.test(key),
+   'Укажите ATLAS_URL и только публикуемый ключ sb_publishable_…')
+}
+for(const file of shared.filter(x=>x.endsWith('.js'))) execFileSync(process.execPath,['--check',file])
 const html=readFileSync('index.html','utf8')
 for(const [,ref] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
   if(!ref.startsWith('#')&&!ref.includes(':')) assert([...shared,...datasets].includes(ref),'Неизвестный файл '+ref)
@@ -113,6 +119,7 @@ if (!process.argv.includes('--check')) {
   for(const {folder,output,local} of planned) {
     mkdirSync(output,{recursive:true})
     for(const file of shared) copyFileSync(file,join(output,file))
+    if(url && folder==='.') writeFileSync(join(output,'config.js'),'globalThis.ATLAS_CONFIG='+JSON.stringify({url,key})+';\n')
     for(const file of local) copyFileSync(join(folder,file),join(output,file))
   }
 }

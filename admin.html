@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' https://*.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Кабинет · KarTU Atlas</title>
+<link rel="icon" href="kartu.png">
+<link rel="stylesheet" href="admin.css">
+<script defer src="config.js"></script>
+<script defer src="connection.js"></script>
+<script defer src="unit.js"></script>
+<script defer src="staff.js"></script>
+<script defer src="papers.js"></script>
+<script defer src="activity.js"></script>
+<script defer src="journals.js"></script>
+<script defer src="admin.js"></script>
+</head>
+<body>
+<header><div class="wrap row">
+<a class="brand" href="./"><img src="kartu.png" alt="" width="42" height="40">KarTU Atlas</a>
+<a href="./" class="back">В каталог</a>
+<button id="logout" hidden>Выйти</button>
+</div></header>
+<main class="wrap">
+<div id="gate">
+<section class="cover"><div class="kicker">КАРТУ ИМЕНИ АБЫЛКАСА САГИНОВА</div>
+<h1>Личный кабинет</h1>
+<p id="department"></p></section>
+<section class="signin">
+<h2>Вход в кабинет</h2>
+<p class="hint" id="instructions">Используйте учётную запись, которую вам выдали на кафедре.</p>
+<form id="login" hidden>
+<label>Электронная почта<input type="email" name="email" autocomplete="username" placeholder="name@example.kz" required></label>
+<label>Пароль<input type="password" autocomplete="current-password" name="password" required></label>
+<button class="primary">Войти</button>
+</form>
+<p class="error" id="authError" role="alert"></p>
+<p class="hint">Для просмотра опубликованных работ <a href="./">откройте каталог</a>.</p>
+</section>
+</div>
+<section id="workspace" hidden>
+<div class="row welcome">
+<div><div id="role" class="kicker"></div><h1 id="person"></h1><p id="info" class="hint"></p></div>
+<div class="actions"><button id="refresh">Обновить</button><button id="add" class="primary">＋ Материал</button></div>
+</div>
+<nav id="tabs" aria-label="Разделы кабинета"></nav>
+<div id="flash" role="status"></div>
+<div id="filters" class="row">
+<input aria-label="Поиск" type="search" id="query" placeholder="Найти по названию, автору или номеру">
+<select aria-label="Статус" id="status"></select>
+</div>
+<div id="list"></div>
+</section>
+</main>
+<dialog id="dialog" aria-labelledby="dialogTitle">
+<div class="row bar"><h2 id="dialogTitle"></h2><button id="cancel" aria-label="Закрыть">×</button></div>
+<form id="editor"><div id="fields"></div><p id="formError" class="error" role="alert"></p>
+<div class="actions end"><button id="confirm" class="primary">Сохранить</button></div></form>
+</dialog>
+</body>
+</html>

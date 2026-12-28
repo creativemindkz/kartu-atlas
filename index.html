@@ -12,13 +12,16 @@
 <script src="staff.js" defer></script>
 <script src="journals.js" defer></script>
 <script src="papers.js" defer></script>
+<script src="config.js" defer></script>
+<script src="connection.js" defer></script>
 <script src="app.js" defer></script>
+<script src="catalog.js" defer></script>
 </head>
 <body>
 <header>
  <div class="wrap head">
   <a class="logo" href="#all" aria-label="Главная"><img id="logo" width="50" height="48" alt=""><strong id="short"></strong><span>КарТУ имени<br>Абылкаса Сагинова</span></a>
-  <nav><a href="#all">Каталог</a><a href="#authors">ППС</a><a id="aboutLink" href="#about"></a></nav>
+  <nav><a href="#all">Каталог</a><a href="#authors">ППС</a><a id="aboutLink" href="#about"></a><a id="officeLink" hidden href="admin.html">Кабинет</a></nav>
   <a class="fav" href="#saved"><i data-icon="bookmark"></i><span>Избранное</span><b hidden id="savedNum"></b></a>
  </div>
 </header>
@@ -31,6 +34,7 @@
 </section>
 <div class="shelf"><div class="wrap" id="categories" role="navigation" aria-label="Разделы каталога"></div></div>
 <main class="wrap">
+<p id="loadCatalog" role="status" hidden>Загрузка каталога…</p>
 <div id="controls"><form id="search" role="search">
  <i data-icon="search"></i><input type="search" id="q" aria-label="Поиск по каталогу" placeholder="Поиск по названию, автору, журналу или DOI" autocomplete="off">
  <button class="blue" type="submit">Найти</button>
