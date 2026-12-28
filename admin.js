@@ -5,7 +5,7 @@ const roles={admin:'Администратор',teacher:'Преподавате�
 const kinds={papers:'Статья',patents:'Патент',sis:'Свидетельство СИС',events:'Конференция'}
 const stages={draft:'Черновик',review:'На проверке',returned:'На доработке',published:'Опубликовано',archived:'В архиве'}
 const acts={assign:'Назначить ответственного',save:'Сохранить черновик',submit:'На проверку',publish:'Опубликовать',return:'Вернуть на доработку',archive:'Снять с публикации и убрать в архив',restore:'Вернуть в черновики',init:'Импортировать каталог',account:'Сохранить доступ',policy:'Сохранить порядок публикации'}
-const past={assign:'Назначен ответственный',save:'Сохранён черновик',submit:'Отправлено на проверку',publish:'Опубликовано',return:'Возвращено на доработку',archive:'Перенесено в архив',restore:'Восстановлено',init:'Каталог загружен',account:'Доступ обновлён',policy:'Порядок публикации изменён'}
+const past={watch:"Настройки Crossref сохранены",dismiss:"Рекомендация скрыта",verify:"Обновлены результаты проверки",assign:'Назначен ответственный',save:'Сохранён черновик',submit:'Отправлено на проверку',publish:'Опубликовано',return:'Возвращено на доработку',archive:'Перенесено в архив',restore:'Восстановлено',init:'Каталог загружен',account:'Доступ обновлён',policy:'Порядок публикации изменён'}
 const options=(obj,value)=>Object.entries(obj).map(([k,v])=>'<option value="'+esc(k)+'"'+(value===k?' selected':'')+'>'+esc(v)+'</option>').join('')
 const btn=(act,label,primary=false)=>'<button type="button" data-action="'+act+'" class="'+(primary?'primary':'')+'">'+esc(label)+'</button>'
 const staff=Object.fromEntries(Object.entries(people).sort((a,b)=>a[1][0].localeCompare(b[1][0],'ru')).map(([id,[name]])=>[id,name]))
@@ -79,6 +79,7 @@ async function refresh(){
  const tabs={items:admin()?'Все материалы':'Мои материалы'}
  if(senior(m.level))tabs.review='На проверке · '+reviews().length
  if(admin())Object.assign(tabs,{accounts:'Пользователи',history:'История',policy:'Настройки'})
+ if(senior(m.level))tabs.crossref='Crossref · '+state.suggestions.length
  tabs.profile='Мой аккаунт'
  if(!Object.hasOwn(tabs,tab))tab='items'
  el('tabs').innerHTML=Object.entries(tabs).map(([id,name])=>'<button data-tab="'+id+'">'+name+'</button>').join('')
@@ -96,7 +97,7 @@ function draw(){
  const listing=tab==='items'||tab==='review'
  for(const b of el('tabs').children)b.setAttribute('aria-current',String(tab===b.dataset.tab))
  el('add').hidden=!state.initialized||!['items','accounts'].includes(tab)
- el('add').textContent=tab==='accounts'?'＋ Пользователь':'＋ Материал'
+ el('add').textContent=tab==='accounts'?'＋ Пользователь':'＋ Добавить материал'
  el('filters').hidden=!state.initialized||!(listing||tab==='accounts')
  el('status').hidden=tab!=='items'
  el('query').placeholder=tab==='accounts'?'Фамилия или почта':'Название, автор или номер'
@@ -120,6 +121,13 @@ function draw(){
   list.innerHTML=state.accounts.filter(a=>(a.label+' '+a.email).toLowerCase().includes(q)).map(a=>'<article data-id="'+a.id+'"><div><div class="badges"><span class="tag '+(a.enabled?'published':'returned')+'">'+(a.enabled?'Активен':'Доступ закрыт')+'</span>'+roles[a.level]+'</div><h3>'+esc(a.label)+'</h3><div class="sub">'+esc(a.email)+(a.supervisor?' · Руководитель — '+esc(state.accounts.find(x=>x.id===a.supervisor)?.label):'')+'</div></div>'+(a.id===state.me.id?'<small>Ваш аккаунт</small>':btn('account','Изменить доступ'))+'</article>').join('')
  }else if(tab==='history'){
   list.innerHTML=state.history.map(x=>'<div class="block"><div class="sub">'+new Date(x.at).toLocaleString('ru-RU')+' · '+esc(x.label)+'</div><strong>'+past[x.action]+'</strong> · '+esc(x.summary)+'</div>').join('')
+ }else if(tab==='crossref'){
+  const w=state.watch
+  list.innerHTML='<div class="block"><h3>Новые статьи по ORCID</h3><p class="hint">'+
+   (w?'ORCID '+esc(w.orcid)+(w.checked?' · Последняя проверка '+new Date(w.checked).toLocaleString('ru-RU'):' · Первая проверка ещё не выполнялась.')+
+    (w.failed?' Не удалось получить обновления.':''):'Укажите свой ORCID для поиска статей. Найденные работы публикуются только после вашего подтверждения.')+
+   '</p>'+btn('watch',w?'Настроить поиск':'Указать ORCID')+'</div>'+
+   state.suggestions.map(x=>'<article data-id="'+x.id+'"><div><h3>'+esc(x.title)+'</h3><small>'+esc(x.doi)+'</small></div><div class="actions">'+btn('dismiss','Не моя работа')+btn('importDoi','В черновик',true)+'</div></article>').join('')
  }else if(tab==='profile'){
   list.innerHTML='<div class="block"><h3>'+esc(state.me.label)+'</h3><p>'+roles[state.me.level]+'</p>'+btn('password','Сменить пароль')+'</div>'
  }else if(tab==='policy'){
@@ -183,9 +191,7 @@ function accountForm(a={}){
 const titles={ru:'Название',year:'Год',topic:'Тематика или вид участия',title:'Название на языке оригинала',authors:'Все авторы или участники',journal:'Журнал',issue:'Том, выпуск, страницы',doi:'DOI',source:'Ссылка на источник',sourceLabel:'Название источника',number:'Номер',date:'Дата',location:'Место проведения',note:'Примечание',ouci:'Ссылка OUCI'}
 function fields(type,d){
  const field=(k,required=true,kind='text',extra='')=>input(k,titles[k]+(required?'':' (необязательно)'),d[k],kind,required,extra)
- if(type==='papers')return field('title')+field('authors')+field('journal',true,'text','list="journals"')+
-  '<datalist id="journals">'+Object.keys(sources).map(k=>'<option value="'+esc(k)+'"></option>').join('')+'</datalist>'+
-  field('issue')+field('doi',true,'text','placeholder="10.1234/example"')+field('ouci',false,'url')
+ if(type==='papers')return paperFields(d)
  const date=d.date?.split('.').reverse().join('-')
  return pair(type==='events'?field('location',false):field('number'),input('date','Дата (необязательно)',date,'date',false))+
   field('authors',false)+field('source',true,'url','placeholder="https://…"')+field('sourceLabel')+field('note',false)
@@ -204,13 +210,31 @@ function material(r={}){
     data.year=Number(data.year)
     if(data.type==='events')data.id=d.id||crypto.randomUUID()
     if(data.date)data.date=data.date.split('-').reverse().join('.')
-    if(data.doi)data.doi=data.doi.replace(/^https?:\/\/(dx\.)?doi\.org\//i,'')
+    if(data.type==='papers')preparePaper(data,f)
     return ['save',{id:r.id,revision:r.revision||0,data}]
   })
  const countStaff=()=>el('totalStaff').textContent='Преподаватели кафедры · '+el('editor').querySelectorAll('[name=staff]:checked').length
  el('fields').querySelector('details').onchange=countStaff;countStaff()
  const kind=el('editor').elements.type
- kind.onchange=()=>el('specific').innerHTML=fields(kind.value,d)
+ const year=el('editor').elements.year
+ year.oninput=()=>year.dataset.changed='yes'
+ const variants=new Map()
+ let lastKind=d.type
+ const wire=()=>{
+  if(kind.value==='papers')wirePaper(variants.get('papers')||d)
+  const topic=el('editor').elements.topic
+  topic.placeholder=({papers:'Например, биотехнология',patents:'Изобретение или полезная модель',sis:'Например, электронный учебник',events:'Например, устный доклад'})[kind.value]
+ }
+ wire()
+ kind.onchange=()=>{
+  const values=Object.fromEntries(new FormData(el('editor')))
+  values.indexes=[...el('specific').querySelectorAll('[name=baseCode]:checked')].map(x=>x.value).join('')||'-'
+  if(values.date)values.date=values.date.split('-').reverse().join('.')
+  variants.set(lastKind,values)
+  lastKind=kind.value
+  el('specific').innerHTML=fields(lastKind,variants.get(lastKind)||{})
+  wire()
+ }
 }
 function preview(r,actions=true){
  const d=r.work
@@ -219,10 +243,14 @@ function preview(r,actions=true){
   let href=['source','ouci'].includes(k)?d[k]:k==='doi'?'https://doi.org/'+d[k]:null
   return '<dt>'+label+'</dt><dd>'+(href&&href.startsWith('https://')?'<a href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">'+value+'</a>':value)+'</dd>'
  }).join('')
- const controls=(admin()&&r.stage==='published'&&teachersFor(r).length?btn('assign',acts.assign):'')+
+ const categories=d.type==='papers'?'<dt>Разделы статьи</dt><dd>'+ (AtlasIndex.codes(d).map(k=>{
+    const name=esc(AtlasIndex.label(d,k))
+    return d['proof'+k]?'<a href="'+esc(d['proof'+k])+'" target="_blank" rel="noopener noreferrer">'+name+'</a>':name
+ }).join(' · ')||'Без отметок')+'</dd>':''
+ const controls=(admin()&&r.stage==='published'&&d.type==='papers'?btn('verify','Проверить статью'):'')+(admin()&&r.stage==='published'&&teachersFor(r).length?btn('assign',acts.assign):'')+
   (r.stage==='review'&&(admin()||r.owner_id!==state.me.id)?btn('return',acts.return):'')+
   (admin()?r.stage==='archived'?btn('restore',acts.restore):btn('archive','В архив'):'')
- return '<div class="sub">'+kinds[d.type]+' · '+esc(r.by)+'</div><dl>'+details+
+ return '<div class="sub">'+kinds[d.type]+' · '+esc(r.by)+'</div><dl>'+details+categories+
   (d.staff.length?'<dt>Преподаватели</dt><dd>'+esc(d.staff.map(k=>staff[k]).join(', '))+'</dd>':'')+'</dl>'+
   (r.note?'<div class="note">'+esc(r.note)+'</div>':'')+(actions?'<div class="actions" data-id="'+r.id+'">'+controls+'</div>':'')
 }
@@ -235,12 +263,31 @@ function action(op,id){
     if(f.get('pass')!==f.get('repeat'))throw Error('Пароли не совпадают')
     return ['password',{password:f.get('pass')}]
   })
+ if(op==='watch')return dialog('Поиск в Crossref','<p class="hint">После активации расписания раз в неделю в Crossref передаётся ваш публичный ORCID. Отображаются до 100 недавно обновлённых статей. Очистите поле, чтобы отключить поиск и удалить рекомендации.</p>'+input('orcid','ORCID',state.watch?.orcid,'text',false,'placeholder="0000-0000-0000-000X"'),'Сохранить',f=>{
+   const orcid=f.get('orcid').trim().replace(/^https?:\/\/orcid.org\//i,'').toUpperCase()
+   if(orcid){
+    if(!/^\d{4}-\d{4}-\d{4}-\d{3}[0-9X]$/.test(orcid))throw Error('Проверьте формат ORCID')
+    const digits=orcid.replaceAll('-','')
+    const check=(12-[...digits.slice(0,-1)].reduce((sum,d)=>(sum+Number(d))*2,0)%11)%11
+    if((check===10?'X':String(check))!==digits.at(-1))throw Error('Проверьте цифры ORCID')
+   }
+   return ['watch',{orcid}]
+  })
+ if(op==='dismiss')return dialog('Скрыть рекомендацию','<p>Статья больше не будет предложена вам. Каталог не изменится.</p>','Скрыть',()=>['dismiss',{id}])
+ if(op==='importDoi'){
+   const suggestion=state.suggestions.find(x=>x.id===id)
+   material()
+   el('editor').elements.doi.value=suggestion.doi
+   el('fetchDoi').click()
+   return
+ }
  if(op==='account')return accountForm(state.accounts.find(a=>a.id===id))
  if(op==='policy')return dialog('Публикация материалов',select('allow','Кто может публиковать',{false:'Только администраторы',true:'Администраторы и преподаватели'},String(state.teachers_publish)),acts.policy,f=>['policy',{allow:f.get('allow')==='true'}])
  if(op==='init')return dialog('Импорт каталога','<p>В базу будут добавлены открытые материалы и коды преподавателей. Повторный импорт отключён.</p>',acts.init,()=>['init',{staff:Object.keys(people),records:[...papers.map(x=>({...x,type:'papers'})),...activity]}])
  const r=state.items.find(x=>x.id===id)
  if(!r)return
  if(op==='assign')return dialog(acts.assign,'<p class="hint">Преподаватель получит право редактировать эту публикацию. Остальные работы останутся без изменений.</p>'+select('responsible','Преподаватель из числа авторов',Object.fromEntries(teachersFor(r).map(a=>[a.id,a.label])),r.owner_id),acts.assign,f=>[op,{id,revision:r.revision,responsible:f.get('responsible')}])
+ if(op==='verify')return verifyArticle(r)
  if(op==='edit')return material(r)
  if(op==='view')return dialog('Карточка материала',preview(r))
  const note=op==='return'?'<label>Что исправить<textarea name="note" required maxlength="1500" rows="4"></textarea></label>':''

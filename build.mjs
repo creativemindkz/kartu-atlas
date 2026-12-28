@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 
 import {join} from 'node:path'
 
-const shared = ['index.html','style.css','app.js','connection.js','catalog.js','admin.html','admin.js','admin.css','config.js']
+const shared = ['index.html','style.css','app.js','connection.js','classification.js','entry-form.js','crossref.js','check-data.js','article-status.js','catalog.js','admin.html','admin.js','admin.css','config.js']
 const datasets = ['unit.js','activity.js','staff.js','papers.js','journals.js']
 const storageKeys = new Set()
 const planned = []

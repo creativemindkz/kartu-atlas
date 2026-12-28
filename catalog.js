@@ -10,9 +10,16 @@ async function startAtlas(){
         const clean=rows.map(r=>{
           if(!['papers','events','patents','sis'].includes(r.type)||!Array.isArray(r.staff)||
              !r.staff.every(k=>Object.hasOwn(people,k))||!Number.isInteger(r.year)||!r.ru||
-             (r.type==='papers'?!/^10\.\d{4,9}\/[^\s"<>?#]+$/.test(r.doi):!/^https:\/\//.test(r.source)))throw Error()
+             (r.type==='papers'&&r.doi?!/^10\.\d{4,9}\/[^\s"<>?#]+$/.test(r.doi):!/^https:\/\//.test(r.source)))throw Error()
           for (const [field,x] of Object.entries(r)){
             if(field==='staff'||field==='year')continue
+            if(field==='checks'){
+              if(!x||typeof x!=='object'||Array.isArray(x))throw Error()
+              for(const k of ['author','scopus','wos','retraction'])if(x[k]&&!/^https:\/\/[^\s"<>]+$/.test(x[k]))throw Error()
+              continue
+            }
+            if(field.startsWith('proof')&&!/^https:\/\/[^\s"<>]+$/.test(x))throw Error()
+            if(field==='indexes'&&!/^(-|S?W?K?O?)$/.test(x))throw Error()
             if(typeof x!=='string'||/[<>]/.test(x)||(['source','ouci','journal','topic','doi'].includes(field)&&x.includes('"')))throw Error()
           }
           return r

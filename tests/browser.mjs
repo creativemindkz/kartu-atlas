@@ -20,6 +20,10 @@ await page.route('**/*',async route=>{
   if(enabled&&url.pathname==='/config.js')return route.fulfill({contentType:'text/javascript',body:'globalThis.ATLAS_CONFIG={url:"https://test.supabase.co",key:"test"}'})
   return existsSync(file)?route.fulfill({path:file}):route.fulfill({status:404,body:'not found'})
  }
+ if(url.hostname==='api.crossref.org'){
+  const message=url.searchParams.has('filter')?{'total-results':0,items:[]}:{DOI:'10.5555/demo',type:'journal-article',title:['Sample Article'],published:{'date-parts':[[2024]]},volume:'12',author:[{family:'Test',given:'A.'}],'container-title':['Molecules']}
+  return route.fulfill({headers,json:{status:'ok',message}})
+ }
  if(url.hostname!=='test.supabase.co')return route.abort()
  if(r.method()==='OPTIONS')return route.fulfill({headers,status:204})
  const payload=r.postDataJSON()
@@ -105,6 +109,59 @@ try {
  await page.keyboard.press('Escape')
  await page.setViewportSize({width:845,height:768})
  await screen('tablet')
+ await login(2)
+ await click('#add')
+ await fill('[name=doi]','https://doi.org/10.5555/demo')
+ await click('#fetchDoi')
+ await verify('#doiResult:has-text("Sample Article")')
+ assert.equal(await loc('[name=journal]').inputValue(),'Molecules')
+ assert(await loc('[name=baseCode][value=S]').isChecked())
+ assert(await loc('[name=baseCode][value=W]').isChecked())
+ await fill('[name=ru]','Тестовая статья')
+ await fill('[name=topic]','Тест')
+ await fill('[name=journal]','Новый журнал')
+ for(const k of ['S','K','O'])await loc('[name=baseCode][value='+k+']').check()
+ for(const k of ['S','K','O'])await fill('[name=proof'+k+']','https://example.org/'+k)
+ await fill('[name=otherIndex]','Новая база')
+ await confirm()
+ await click('[data-action=publish]');await confirm()
+ for(const [kind,title] of [['sis','Тестовое свидетельство'],['events','Тестовая конференция'],['papers','Статья без идентификатора']]){
+   await click('#add')
+   await loc('#fields [name=type]').selectOption(kind)
+   const info={ru:title,topic:'Тест',source:'https://example.org/'+kind,authors:'Тестовый автор'}
+   if(kind==='papers')Object.assign(info,{journal:'Molecules',issue:'7'})
+   else info.sourceLabel='Источник'
+   if(kind==='sis')info.number='67890'
+   for(const [k,v] of Object.entries(info))await fill('#fields [name='+k+']',v)
+   await confirm()
+   await click('[data-action=publish]');await confirm()
+ }
+ await login(1)
+ await fill('#query','Тестовая статья')
+ await click('[data-action=view]');await click('[data-action=verify]')
+ await fill('[name=author]','https://example.org/paper')
+ await fill('[name=scopus]','https://www.scopus.com/record/display.uri?eid=123')
+ await confirm()
+ await page.goto(root+'#papers')
+ await verify('[data-base=O]')
+ await fill('#q','10.5555/demo')
+ for(const k of ['S','K','O']){
+  await click('[data-base='+k+']')
+  await verify('#items h3:has-text("Тестовая статья")')
+ }
+ await click('summary:has-text("Требуется дополнительная проверка")')
+ await verify('.verification:has-text("DOI подтверждён")')
+ assert.equal(await loc('.resultGrid .result').count(),6)
+ await verify('.result:has-text("Авторство подтверждено")')
+ await verify('.result:has-text("Индексация Scopus подтверждена")')
+ await click('[data-base="W"]')
+ await verify('.empty')
+ await fill('#q','Статья без идентификатора')
+ await verify('#items .tools a:has-text("Источник")')
+ await click('#items .cite');await verify('.citation')
+ assert(!(await loc('.citation').innerText()).includes('undefined'))
+ await page.keyboard.press('Escape')
+ await screen('manual categories')
  assert.equal(err.length,0)
  console.log('UI checks passed')
 }catch(e){
