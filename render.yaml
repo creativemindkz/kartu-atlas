@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: kartu-atlas
+    runtime: static
+    branch: main
+    autoDeployTrigger: commit
+    buildCommand: node build.mjs
+    staticPublishPath: ./public
+    headers:
+      - path: /*
+        name: Cache-Control
+        value: no-cache

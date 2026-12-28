@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f6f8fc">
+<title>KarTU Atlas · КарТУ имени Абылкаса Сагинова</title>
+<link rel="icon" id="favicon">
+<link rel="stylesheet" href="style.css">
+<script src="unit.js" defer></script>
+<script src="activity.js" defer></script>
+<script src="staff.js" defer></script>
+<script src="journals.js" defer></script>
+<script src="papers.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<header>
+ <div class="wrap head">
+  <a class="logo" href="#all" aria-label="Главная"><img id="logo" width="50" height="48" alt=""><strong id="short"></strong><span>КарТУ имени<br>Абылкаса Сагинова</span></a>
+  <nav><a href="#all">Каталог</a><a href="#authors">ППС</a><a id="aboutLink" href="#about"></a></nav>
+  <a class="fav" href="#saved"><i data-icon="bookmark"></i><span>Избранное</span><b hidden id="savedNum"></b></a>
+ </div>
+</header>
+<section class="hero">
+ <div class="wrap">
+  <div class="eyebrow" id="unit"></div>
+  <h1 id="brand"></h1>
+  <p id="slogan">Карта исследований, авторов и достижений</p>
+ </div>
+</section>
+<div class="shelf"><div class="wrap" id="categories" role="navigation" aria-label="Разделы каталога"></div></div>
+<main class="wrap">
+<div id="controls"><form id="search" role="search">
+ <i data-icon="search"></i><input type="search" id="q" aria-label="Поиск по каталогу" placeholder="Поиск по названию, автору, журналу или DOI" autocomplete="off">
+ <button class="blue" type="submit">Найти</button>
+</form>
+<div id="bases" role="group" aria-label="Фильтр по журналу"></div>
+</div>
+<section id="catalog">
+ <aside id="filterPane">
+  <div class="flex"><h2><i data-icon="sliders"></i>Фильтры</h2><button class="link" id="reset">Сбросить</button></div>
+
+  <label class="sel">Преподаватель<select aria-label="Преподаватель" id="author"></select></label>
+  <label class="sel">Журнал<select aria-label="Журнал" id="journal"></select></label>
+  <details open><summary>Год</summary><div id="years"></div></details>
+  <details open><summary><span id="topicLabel">Тематика</span></summary><div id="topics"></div></details>
+  <button id="showResults" class="blue">Показать</button>
+ </aside>
+ <section class="results">
+  <div class="toolbar flex">
+    <h2 id="sectionTitle"></h2>
+    <div class="options">
+     <button id="filterToggle" aria-expanded="false" aria-controls="filterPane"><i data-icon="sliders"></i>Фильтры</button>
+     <label class="sort"><i data-icon="sort"></i><select id="sort" aria-label="Сортировка"><option value="new">Сначала новые</option><option value="old">Сначала старые</option><option value="name">По названию</option></select></label>
+     <div class="modes"><button id="list" title="Список" aria-label="Список" aria-pressed="true"><i data-icon="list"></i></button><button id="grid" title="Сетка" aria-label="Сетка" aria-pressed="false"><i data-icon="grid"></i></button></div>
+    </div>
+  </div>
+  <div id="legend"><span id="explainer"></span> <button data-method class="link">Об источниках</button></div>
+  <div id="chips"></div>
+  <div id="items"></div>
+  <button id="more" class="outline" hidden>Показать ещё</button>
+ </section>
+</section>
+<section id="directory" hidden><div class="flex dirHead"><h2 id="dirCount">ППС</h2><a class="roster" target="_blank" rel="noopener">Список КарТУ</a></div><p class="hint">Для каждого преподавателя показаны материалы, добавленные в каталог. <button data-method class="link">Об источниках</button></p><div id="authorsList"></div></section>
+<section id="aboutPanel" hidden>
+ <h2 id="aboutTitle"></h2>
+ <p id="scope"></p><p id="contacts"></p><p id="unitLink"></p>
+ <h2>Как устроен каталог</h2>
+ <div id="method">
+ <p>Состав ППС сверили <span id="checked"></span> со <a class="roster" target="_blank" rel="noopener">справочником КарТУ</a>. Подборка пополняется вручную. В неё входят и работы, выполненные до прихода преподавателей в подразделение. «Нет в каталоге» означает, что данные ещё не добавлены.</p>
+ <p>В общем списке совместная работа учитывается один раз, а у каждого соавтора из состава ППС — по одному разу. Статьи различаем по DOI, патенты и свидетельства — по номеру в своём разделе. В конференциях считаем мероприятия. По ссылке в карточке можно сверить сведения.</p>
+ <p>В разделе СИС собраны свидетельства о регистрации прав на объекты авторского права. В карточках патентов даны сокращённые названия и годы публикации по источникам. Эти сведения не подтверждают действующий статус патента или принадлежность прав университету. В конференциях вид участия указан только при наличии сведений в источнике.</p>
+ <p><b>Метки журналов.</b> Scopus и Web of Science (WoS) — библиографические базы. КОКСНВО — перечень изданий, рекомендованных Комитетом по обеспечению качества в сфере науки и высшего образования РК. Категории пересекаются, поэтому числа по ним нельзя складывать.</p>
+ <p>Метки отражают сведения издателей и доступных перечней. Для отчётности нужно сверить конкретный выпуск, год и научное направление. Наличие журнала в базе само по себе не подтверждает индексацию каждой статьи.</p>
+ <p><b>Метка «Статья в OUCI»</b> означает, что открытый указатель Open Ukrainian Citation Index отмечает для этой работы Scopus и WoS. Это косвенный источник. Прямая проверка по идентификаторам Scopus EID и Web of Science UT не проводилась. Отсутствие метки оставляет статус статьи открытым.</p>
+ <p>Откройте название статьи, чтобы увидеть полную запись, всех авторов, источник сведений о журнале и ссылку на статью по DOI. В списке даны русские названия, год относится к выпуску журнала.</p></div>
+ <h2>Источники по журналам</h2><div id="sourceTable"></div>
+ <p>Избранное сохраняется в этом браузере.</p>
+</section>
+</main>
+<footer><div class="wrap flex"><span>КарТУ имени Абылкаса Сагинова · <span id="footUnit"></span></span><a href="#about">О каталоге и источниках</a></div></footer>
+<dialog id="paperModal" aria-labelledby="paperTitle"><div id="bodyModal"></div></dialog>
+<div id="alert" role="status"></div>
+</body></html>
