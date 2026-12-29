@@ -21,7 +21,7 @@ const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 document.querySelectorAll('[data-icon]').forEach(i=>i.outerHTML=icon(i.dataset.icon))
 const types={all:'Все',papers:'Статьи',patents:'Патенты',sis:'СИС',events:'Конференции'}
 const labels={papers:'Статья',patents:'Патент РК',sis:'СИС',events:'Конференция'}
-const scopeNotes={all:'Подборка работ и выступлений ППС. Метки баз служат для отбора статей. Результаты проверки доступны в каждой карточке.',papers:'Отберите статьи по базам. В карточке можно сверить DOI и источники.',patents:'Патенты на изобретения и полезные модели. Указан год публикации.',sis:'Свидетельства о регистрации прав на объекты авторского права.',events:'Участники и формат их участия по данным организаторов и профилей ППС.'}
+const scopeNotes={all:'Подборка работ и выступлений ППС. Метки баз служат для отбора статей. Результаты проверки доступны в каждой карточке.',papers:'Отберите статьи по базам. В карточке можно сверить DOI и источники.',patents:'Патенты на изобретения и полезные модели. Указан год публикации.',sis:'Свидетельства о регистрации прав на объекты авторского права.',events:'Каждая работа показана отдельно. Публикация и научное руководство сами по себе не подтверждают выступление.'}
 for(const id of ['brand','unit','scope','short','checked']) $(id).textContent=unit[id]
 $('aboutTitle').textContent=unit.unit
 $('footUnit').textContent=unit.short
@@ -128,7 +128,7 @@ const authorButtons=p=>!p.staff.length?(p.authors||''):p.staff.map(k=>'<button d
 function card(p){
  const i=records.indexOf(p),saved=favorites.has(p.key),action=saved?'Убрать из избранного':'В избранное'
  return '<article class="paper">'+metadata(p)+'<button class="bookmark" data-save="'+i+'" aria-pressed="'+saved+'" aria-label="'+action+'" title="'+action+'">'+icon('bookmark')+'</button>'+
- '<h3><button data-read="'+i+'">'+p.ru+'</button></h3>'+(p.type==='papers'?ArticleStatus.render(p):'')+'<div class="bottom"><div class="by" aria-label="Преподаватели">'+icon('users')+authorButtons(p)+'</div>'+
+ (p.type==='events'&&p.note&&/^(saginov-|youth-)/.test(p.id)?'<small>'+(p.id.startsWith('youth-')?'Вклад молодежной науки · Казахстан-2050':'Сагиновские чтения')+'</small>':'')+'<h3><button data-read="'+i+'">'+p.ru+'</button></h3>'+(p.type==='papers'?ArticleStatus.render(p):'')+'<div class="bottom"><div class="by" aria-label="Преподаватели">'+icon('users')+authorButtons(p)+'</div>'+
  (p.type!=='papers'?'<div class="tools">'+outside(p.source,'Источник')+'<button class="cite" data-read="'+i+'">Подробнее</button></div></div></article>':'<div class="tools"><a class="doi" title="Открыть публикацию" target="_blank" rel="noopener" href="'+safeValue(paperLink(p))+'">'+icon('link')+(p.doi?'DOI':'Источник')+'</a><button class="cite" data-cite="'+i+'">'+icon('quote')+'Цитировать</button></div></div></article>')
 }
 function empty(fav=false){
@@ -181,7 +181,7 @@ function refresh(){syncAuthor();limit=12;render()}
 function detail(i,cite){
  const p=records[i]
  if(p.type!=='papers'){
- const role=p.type==='events'?'Участники из числа ППС':'Авторы из числа ППС'
+ const role=p.type==='events'&&p.topic==='Научное руководство'?'Научный руководитель':p.type==='events'&&p.topic!=='Публикация в сборнике'?'Участники из числа ППС':'Авторы из числа ППС'
  $('bodyModal').innerHTML='<button class="close" aria-label="Закрыть">'+icon('x')+'</button>'+metadata(p)+'<h2 id="paperTitle">'+p.ru+'</h2>'+(p.location?'<p>'+p.location+'</p>':'')+(p.note?'<p>'+p.note+'</p>':'')+(p.authors && p.staff.length?'<h3>Все участники</h3><p>'+p.authors+'</p>':'')+'<h3>'+(p.staff.length?role:'Участники')+'</h3><div class="by">'+authorButtons(p)+'</div><h3>Источник</h3>'+outside(p.source,p.sourceLabel)+(p.type==='patents'?'<p>Название сокращено. Год указан по публикации в источнике. Сведения о правообладателе и действии патента не проверялись.</p>':'')
  $('bodyModal').querySelector('.close').onclick=()=>$('paperModal').close()
  $('paperModal').showModal();$('paperModal').scrollTop=0
