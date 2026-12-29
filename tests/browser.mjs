@@ -1,6 +1,6 @@
 import chromium from '@sparticuz/chromium'
 import {chromium as engine} from 'playwright-core'
-import {init,as,rpc,db} from './access.mjs'
+import {init,as,rpc,db,seed} from './access.mjs'
 import {existsSync} from 'node:fs'
 import assert from 'node:assert/strict'
 await init()
@@ -62,7 +62,7 @@ try {
  await login(1)
  await click('[data-action=init]');await confirm()
  await screen('dashboard')
- assert.equal(await loc('#list article').count(),37)
+ assert.equal(await loc('#list article').count(),seed.records.length)
  await click('[data-tab=accounts]')
  await click('#add')
  await fill('#fields [name=email]','user2@example.org')
