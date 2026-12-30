@@ -36,22 +36,28 @@ function plan(folder, output) {
   }
   for (const [journal, rec] of Object.entries(sources)) {
     nonempty(journal,'название журнала')
-    const [codes,link,edition,list] = rec
+    const [codes,link,edition,list,wosSource] = rec
     assert(!journal.includes('"') && /^[SWK]*$/.test(codes) && new Set(codes).size===codes.length, 'Проверьте журнал ' + journal)
     url(link, journal)
     if(edition) nonempty(edition,journal)
     if(list) url(list,journal)
+    if(wosSource) url(wosSource,journal)
   }
-  const dois = new Set()
+  const paperKeys = new Set()
   assert(Array.isArray(papers), 'Пустой каталог')
   for (const [i,p] of papers.entries()) {
     const where = 'Статья № ' + (i+1) + ' — '
-    for(const key of ['ru','title','doi','authors','journal','issue','topic']) nonempty(p[key],where+key)
+    for(const key of ['ru','title','authors','journal','issue','topic']) nonempty(p[key],where+key)
     assert(!p.topic.includes('"'), where+'используйте «ёлочки» в названии темы')
     assert(Number.isInteger(p.year) && p.year>1800 && p.year<=new Date().getFullYear()+1,where+'неверный год')
-    assert(/^10\.\d{4,9}\/[^\s"<>?#]+$/i.test(p.doi),where+'некорректный DOI')
-    assert(!dois.has(p.doi.toLowerCase()),where+'повтор DOI '+p.doi)
-    dois.add(p.doi.toLowerCase())
+    if(p.source) url(p.source,where+'источник')
+    if(p.doi!==undefined) {
+      nonempty(p.doi,where+'DOI')
+      assert(/^10\.\d{4,9}\/[^\s"<>?#]+$/i.test(p.doi),where+'некорректный DOI')
+    } else assert(p.source,where+'нужен DOI или ссылка на публикацию')
+    const key=(p.doi||p.source).toLowerCase()
+    assert(!paperKeys.has(key),where+'повтор DOI или ссылки '+key)
+    paperKeys.add(key)
     assert(Object.hasOwn(sources,p.journal),where+'журнал не найден в journals.js')
     assert(Array.isArray(p.staff) && p.staff.length && p.staff.length===new Set(p.staff).size,where+'укажите авторов без повторов')
     for(const k of p.staff) assert(Object.hasOwn(people,k),where+'нет профиля '+k+' в staff.js')

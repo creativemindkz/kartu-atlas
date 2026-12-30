@@ -56,6 +56,19 @@ try {
  await verify('#items article:first-child')
  assert(await loc('#officeLink').isHidden())
  await screen('original')
+ await page.goto(root+'#papers/Kinayatov')
+ await verify('#bases [data-base=K]')
+ const byKinayatov=seed.records.filter(p=>p.type==='papers'&&p.staff.includes('Kinayatov'))
+ while(await loc('#more').isVisible())await click('#more')
+ assert.equal(await loc('#items article').count(),byKinayatov.length)
+ for(const [code,title] of [['K','криоконсервации'],['S','Нарушения сперматогенеза']]){
+  await click('#bases [data-base='+code+']')
+  await verify('#items h3:has-text("'+title+'")')
+ }
+ await click('#items h3 button:has-text("Нарушения сперматогенеза")')
+ await verify('#bodyModal a[href*="eurekamag.com"]')
+ assert(!(await loc('#bodyModal').innerText()).includes('undefined'))
+ await page.keyboard.press('Escape')
  enabled=true
  await page.goto(root+'admin.html')
  await screen('login')

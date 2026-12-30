@@ -21,7 +21,7 @@ const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 document.querySelectorAll('[data-icon]').forEach(i=>i.outerHTML=icon(i.dataset.icon))
 const types={all:'Все',papers:'Статьи',patents:'Патенты',sis:'СИС',events:'Конференции'}
 const labels={papers:'Статья',patents:'Патент РК',sis:'СИС',events:'Конференция'}
-const scopeNotes={all:'Подборка работ и выступлений ППС. Метки баз служат для отбора статей. Результаты проверки доступны в каждой карточке.',papers:'Отберите статьи по базам. В карточке можно сверить DOI и источники.',patents:'Патенты на изобретения и полезные модели. Указан год публикации.',sis:'Свидетельства о регистрации прав на объекты авторского права.',events:'Каждая работа показана отдельно. Публикация и научное руководство сами по себе не подтверждают выступление.'}
+const scopeNotes={all:'Подборка работ и выступлений ППС. Метки баз служат для отбора статей. Результаты проверки доступны в каждой карточке.',papers:'Фильтры показывают журналы по базам. В каждой карточке отдельно указан статус проверки статьи.',patents:'Патенты на изобретения и полезные модели. Указан год публикации.',sis:'Свидетельства о регистрации прав на объекты авторского права.',events:'Каждая работа показана отдельно. Публикация и научное руководство сами по себе не подтверждают выступление.'}
 for(const id of ['brand','unit','scope','short','checked']) $(id).textContent=unit[id]
 $('aboutTitle').textContent=unit.unit
 $('footUnit').textContent=unit.short
@@ -52,10 +52,12 @@ function journalInfo(p){
   return '<div class="evidence">'+(links.length?'Разделы по данным автора · '+links.join(' · '):'Без отметок по базам')+'<p>Статус конкретной статьи смотрите в разделе проверки.</p></div>'
  }
  if(!Object.hasOwn(sources,p.journal))return '<div class="evidence">'+p.journal+' · Индексация не проверена</div>'
- const [codes,url,sub,list]=sources[p.journal]
- const journalLabels=dbCodes(p).map(k=>dbNames[k]+(k==='W'&&sub?' ('+sub+')':'')).join(', ')
+ const [codes,url,sub,list,wosSource]=sources[p.journal]
+ const journalLabels=dbCodes(p).map(k=>dbNames[k]+(k==='W'&&sub?' ('+sub+')':'')).join(', ')||'Индексация не установлена'
+ const coverage=p.journal==='Biology and Medicine'?'Scopus охватывал журнал в 2009–2016 годах. ':p.journal==='Open Access Macedonian Journal of Medical Sciences'?'Scopus охватывал журнал в 2014–2022 годах. ':''
+ const articleSource=p.doi&&p.source?' · '+outside(safeValue(p.source),'Запись статьи'):''
  const note=p.checks?.scopus||p.checks?.wos?'Результаты проверки статьи приведены выше.':p.ouci?'В указателе OUCI для этой статьи отмечены Scopus и WoS. '+outside(p.ouci,'Проверить в OUCI')+(p.ouci.match(/4gzKXGm7|4zkgaXQl|4zdp5na9/)?' — найдите DOI в списке цитирующих работ.':''):'Отдельную запись статьи в Scopus или WoS пока не сверяли.'
- return '<div class="evidence"><b>Журнал</b> · '+journalLabels+'<br>'+outside(url,'Источник по журналу')+(list?' · '+outside(list,'Перечень КОКСНВО'):'')+'<p>'+note+'</p>'+(codes.includes('K')?'Для КОКСНВО учитываются год выпуска и научное направление.':'')+'</div>'
+ return '<div class="evidence"><b>Журнал</b> · '+journalLabels+'<br>'+outside(url,'Источник по журналу')+articleSource+(wosSource?' · '+outside(wosSource,'Источник по WoS'):'')+(list?' · '+outside(list,'Перечень КОКСНВО'):'')+'<p>'+coverage+note+'</p>'+(codes.includes('K')?'Принадлежность выпуска к перечню КОКСНВО нужно сверить по году и научному направлению.':'')+'</div>'
 }
 $('sourceTable').innerHTML=journals.filter(j=>Object.hasOwn(sources,j)).map(j=>'<div>'+outside(sources[j][1],j)+'<div class="marks">'+tags({journal:j})+'</div></div>').join('')
 function baseBar(pool){
@@ -190,7 +192,7 @@ function detail(i,cite){
  const doi=paperLink(p)
  const citation=p.authors+' ('+p.year+'). '+p.title.replace(/[.]$/,'')+'. '+p.journal+', '+p.issue+'. '+doi
  $('bodyModal').innerHTML='<button class="close" aria-label="Закрыть">'+icon('x')+'</button>'+metadata(p)+'<h2 id="paperTitle">'+(cite?'Цитирование':p.ru)+'</h2>'+
- ArticleStatus.render(p)+(cite?'':'<p lang="en">'+p.title+'</p>'+journalInfo(p)+(p.staff.length?'<h3>Преподаватели</h3><div class="by">'+authorButtons(p)+'</div>':'')+'<h3>Все авторы</h3><p>'+p.authors+'</p><h3>Тематика</h3><p>'+p.topic+'</p><h3>Библиографическая ссылка</h3>')+
+ ArticleStatus.render(p)+(cite?'':(p.title===p.ru?'':'<p>'+p.title+'</p>')+journalInfo(p)+(p.staff.length?'<h3>Преподаватели</h3><div class="by">'+authorButtons(p)+'</div>':'')+'<h3>Все авторы</h3><p>'+p.authors+'</p><h3>Тематика</h3><p>'+p.topic+'</p><h3>Библиографическая ссылка</h3>')+
  '<p class="citation">'+citation+'</p><div class="dialogActions"><button class="blue" id="copy">'+icon('copy')+'Копировать запись</button><a target="_blank" class="outline" rel="noopener" href="'+doi+'">Открыть статью</a></div>'
  $('bodyModal').querySelector('.close').onclick=()=>$('paperModal').close()
  ArticleStatus.bind($('bodyModal'),p)

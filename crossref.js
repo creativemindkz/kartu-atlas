@@ -1,6 +1,6 @@
 'use strict'
 const Crossref=(()=>{
- const cache=new Map(), normalize=x=>String(x||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'')
+ const cache=new Map(), normalize=x=>String(x||'').replace(/&amp;/gi,'&').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'')
  const text=x=>String(x||'').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim()
  const url=doi=>'https://api.crossref.org/works/'+doi.split('/').map(encodeURIComponent).join('/')
  async function query(endpoint){
